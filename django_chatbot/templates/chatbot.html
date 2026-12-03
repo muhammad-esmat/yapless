@@ -1,0 +1,361 @@
+{% extends 'base.html' %} 
+{% load static %}
+{% block title %}{% if page_title %}{{page_title}} {%else%} Chatbot {%endif%} {% endblock %} 
+{% block styles %}
+<style>
+  * {
+    transition: .3s;
+  }
+  body,
+  html {
+    height: 100%;
+  }
+
+  .link {
+    text-decoration: none;
+  }
+  .link:hover {
+    opacity: .5;
+  }
+  
+  .header {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 50px;
+  }
+  .messages-box {
+    padding-top: 65px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .messages-list {
+    padding-left: 0;
+  }
+
+  .message {
+    margin-bottom: 15px;
+    list-style: none;
+  }
+
+  .message-text {
+    padding: 10px;
+    border-radius: 5px;
+  }
+
+  .sent {
+    background-color: #dcf8c6;
+    align-self: flex-end;
+  }
+
+  .received {
+    background-color: #f1f0f0;
+    align-self: flex-start;
+  }
+  .error {
+    background-color: #f3c8c8;
+    align-self: flex-start;
+  }
+
+  .message-form {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 10px;
+    background-color: #f8f9fa;
+  }
+
+  .message-input {
+    flex: 1;
+    border-radius: 0;
+    border-right: none;
+  }
+
+  .btn-send {
+    border-radius: 0;
+  }
+
+  .chat-container {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar-container.sidebar-active {
+    transform: translateX(0);
+    box-shadow: 5px 10px 50px black;
+  }
+  .sidebar-container {
+    z-index: 5;
+    height: 100vh;
+    min-width: 250px;
+    position: fixed;
+    background-color: #fff;
+    top: 0;
+    left: 0;
+    transform: translateX(-100%);
+    transition: 0.3s transform;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    padding: 15px;
+  }
+  
+  .open-container-btn {
+    color: white;
+    border: none;
+    background-color: transparent;
+    padding: 0;
+    display: inline-block;
+  }
+  
+  .sidebar-container-underlay {
+    display: none;
+  }
+  .sidebar-container-underlay.sidebar-active {
+    display: block;
+    height: 100vh;
+    width: 100vw;
+    z-index: 3;
+    position: absolute;
+    left: 0;
+    right: 100%;
+    top: 0;
+    bottom: 100%;
+  }
+  
+  .home-link-sidebar-new-chat {
+    color: black;
+    padding: 10px;
+    width: 90%;
+    text-align: center;
+    border-radius: 30px;
+    margin: 10px auto;
+    background: #d5d5d5;
+    text-decoration: none;
+  }
+  .home-link-sidebar-new-chat:hover {
+    background: #a3a3a3;
+    text-decoration: none;
+  }
+
+  
+  .threads-container {
+    width: 100%;
+  }
+  
+  .thread-container,
+  .login-link-sidebar {
+    margin: 5px auto 5px 5px;    
+  }
+  .thread-container {
+    padding: 10px;
+    border-radius: 16px;
+    width: 100%;
+    display: flex;
+  }
+  .thread-container:hover {
+    background-color: #979797c7;
+  }
+  
+  .thread-container a {
+    color: black;
+    text-decoration: none;
+    font-size: 15px;
+    width: 100%;
+    &:hover {
+      text-decoration: none;
+    }
+  }
+  
+  .home-link-header {
+    color: white;
+  }
+  .home-link-header:hover {
+    color: white;
+  }
+  
+  .burger-icon {
+    vertical-align: top;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 7px;
+    width: 25px;
+    height: 25px;
+    margin-right: 5px;
+    padding: 5px;
+    cursor: pointer;
+  }
+  .burger-icon:hover {
+    opacity: .5;
+  }
+  
+  .burger-icon span {
+    display: inline-block;
+    height: 1px;
+    background-color: white;
+  }
+  .burger-icon span:first-child {
+    width: 100%;
+  }
+  .burger-icon span:last-child {
+    width: 70%;
+  }
+
+  .edit-thread {
+    color: black;
+    display: inline-block;
+    align-self: flex-end;
+  }
+  .edit-thread-btn {
+    cursor: pointer;
+  }
+  .edit-thread-list {
+    list-style: none;
+  }
+
+  .rename_thread_form {
+    display: inline-block;
+  }
+  .rename_input {
+    background: none;
+    border: none;
+    border-bottom: 2px solid #777;
+    color: white;
+  }
+  .rename_input:focus{
+    outline: none;
+  }
+  .rename_thread_form button {
+    display: none;
+  }
+  
+  .rename_thread {
+    display: inline-block;
+    cursor: pointer;
+  }
+  
+  .display-none {
+    display: none !important;
+  }
+</style>
+
+{% endblock %} {% block content %}
+<div class="sidebar-container-underlay"></div>
+<div class="chat-container">
+  <div class="card flex-grow-1">
+    <div class="header card-header bg-primary text-white">
+      <div class="open-container-btn burger-icon">
+        <span></span>
+        <span></span>
+      </div>
+      <div class="sidebar-container">
+        <a class="home-link-sidebar-new-chat" href="{% url 'chatbot' %}">New chat</a>
+        {% if user.is_authenticated %} 
+          <div class="threads-container">
+            {% for thread in threads %} 
+              {% if thread.user == request.user %}
+                <div class="thread-container">
+                  <a href="{% url 'thread' thread.hashid %}">{{thread.title}}</a>
+                </div>
+              {% endif %} 
+            {% endfor %} 
+          </div>
+        {% else %}
+        <a class="link login-link-sidebar" href="{% url 'login' %}"
+          >Log in to save your chats</a
+        >
+        {% endif %}
+      </div>
+      <a class="link home-link-header" href="{% url 'chatbot' %}">Chat</a> 
+      {% if user.is_authenticated %}
+        <a class="link" style="color: white" href="{% url 'logout' %}">Logout</a>
+      {% else %}
+        <a class="link" style="color: white" href="{% url 'login' %}">Login</a>
+      {% endif %}
+      
+      {% if thread %}
+        <a class="link" style="color: white" href="{% url 'delete_thread' thread.hashid%}">Delete thread</a>
+        <span class="link rename_thread" style="color: white">Rename thread</span>
+        <form class="display-none rename_thread_form" action="">
+          {% csrf_token %}
+          <input class="rename_input" minlength=1 value="{{thread.title}}" type="text">
+          <input class="hashid_input" type="hidden" value="{{thread.hashid}}">
+          <button>Save</button>
+        </form>
+      {% endif %}
+    </div>
+    <div class="card-body messages-box">
+      <ul class="list-unstyled messages-list">
+        <li class="message received">
+          <div class="message-text">
+            <div class="message-sender">
+              <b>Chatbot</b>
+            </div>
+            <div class="message-content">
+              Hi <b>{{user.username}}</b>, I am your AI Chatbot, you can ask me
+              anything.
+            </div>
+          </div>
+        </li>
+        {% if user.is_authenticated %} 
+          {% for chat in chats %} 
+            {% if request.user == chat.user %}
+              <li class="message sent">
+                <div class="message-text">
+                  <div class="message-sender">
+                    <b>You</b>
+                  </div>
+                  <div class="message-content">{{chat.prompt}}</div>
+                </div>
+              </li>
+
+                {% if chat.error %}
+                  <li class="message error">
+                    <div class="message-text">
+                      <div class="message-sender">
+                        <b>Chatbot</b>
+                      </div>
+                      <div class="message-content">{{chat.error_message}}</div>
+                    </div>
+                  </li>
+                {% else %}
+                  <li class="message received">
+                    <div class="message-text">
+                      <div class="message-sender">
+                        <b>Chatbot</b>
+                      </div>
+                      <div class="message-content">{{chat.response}}</div>
+                    </div>
+                  </li>           
+                {% endif %} 
+              {% endif %} 
+          {% endfor %} 
+        {% endif %}
+      </ul>
+    </div>
+    <br /><br />
+    <br /><br />
+    <br /><br />
+  </div>
+  <form class="message-form">
+    {%csrf_token%}
+    <div class="input-group">
+      <input
+        type="text"
+        class="form-control message-input"
+        placeholder="Type your message..."
+      />
+      <button type="submit" class="btn btn-primary btn-send">Send</button>
+    </div>
+  </form>
+</div>
+
+<script src="{% static 'chatbot/js/script.js' %}"></script>
+{% endblock %}
