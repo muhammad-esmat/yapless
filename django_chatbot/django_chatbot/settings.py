@@ -34,7 +34,7 @@ SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-local-dev-key-change-me")
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = ["app.vercel.app", ".vercel.app", "localhost"]
+ALLOWED_HOSTS = ["yapless.vercel.app", ".vercel.app", "localhost"]
 
 # hashid arguments
 DJANGO_HASHIDS_SALT = "this-is-a-hashid-salt"
