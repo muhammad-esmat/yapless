@@ -40,7 +40,6 @@ if (renameThreadForm) {
         response
           .json()
           .then((response) => {
-            // console.log(response)
             const newTitle = response.newTitle;
             document.title = newTitle;
 
@@ -63,6 +62,7 @@ if (renameThreadForm) {
     });
   });
   renameThreadEl.addEventListener("click", () => {
+    renameThreadEl.classList.toggle("active");
     renameThreadForm.classList.toggle("display-none");
     if (!renameThreadForm.classList.contains("display-none")) {
       renameInput.focus();
@@ -78,7 +78,6 @@ openContainerBtn.addEventListener("click", (e) => {
   openContainerBtn.classList.add("sidebar-active");
 });
 sidebarContainerUnderlay.addEventListener("click", (e) => {
-  // console.log("underlay clicked");
   sidebarContainerUnderlay.classList.remove("sidebar-active");
   sidebarContainer.classList.remove("sidebar-active");
   openContainerBtn.classList.remove("sidebar-active");
@@ -109,13 +108,11 @@ if (messages.length > 0) {
     );
   }
 }
-// console.log(chatHistory)
 
 messageForm.addEventListener("submit", (e) => {
   e.preventDefault();
 
   const message = messageInput.value.trim();
-  // console.log(chatHistory);
 
   if (message.length === 0) return;
 
@@ -159,8 +156,6 @@ messageForm.addEventListener("submit", (e) => {
             .then((data) => {
               const response_message = data.ai_response;
               const error_message = data.error_message;
-              // console.log("response message: ", response_message)
-              // console.log("error message: ", error_message)
               if (response_message) {
                 chatHistory.push(
                   `User: ${message} Chatbot: ${response_message}`,
