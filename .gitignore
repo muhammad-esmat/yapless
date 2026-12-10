@@ -1,0 +1,5 @@
+course_code/
+*.env
+db.sqlite3
+staticfiles/
+*.pyc
