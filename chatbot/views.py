@@ -76,8 +76,9 @@ Example:
 
 
 def chat_thread(request, hash_id=None):
-    if request.user.is_authenticated:
+    if not request.user.is_authenticated:
         return redirect("chatbot")
+        
     try:
         thread = Chat_thread.objects.get(user=request.user.id, hashid=hash_id)
     except ObjectDoesNotExist:
@@ -92,25 +93,14 @@ def chat_thread(request, hash_id=None):
 
     if request.method == "POST":
         chat_history = request.POST.getlist("chat")
-        # print("chat_history: ", chat_history)
-        print("len chat_history: ", len(chat_history))
         message = request.POST.get("message")
+        # print("chat_history: ", chat_history)
+        # print("len chat_history: ", len(chat_history))
 
         if len(chat_history) % 10 != 0:
             start_of_last_messages = len(chat_history) - (len(chat_history) % 10)
-            context = f"""
-            Here is the context: {thread.last_summary}\nChat history: {", ".join(chat_history[start_of_last_messages:])}\nIf there is no context, no problem, just answer the prompt
-            """
+            context = f"""\nHere is the context: {thread.last_summary}\nChat history: {", ".join(chat_history[start_of_last_messages:])}\nIf there is no context, no problem, just answer the prompt"""
 
-            print("start_of_last_messages: ", start_of_last_messages)
-            print(
-                f"""
-                {initial_prompt}
-                {context}
-                
-                Here is the user prompt: {message}
-                """
-            )
             response = prompt_gemini(
                 f"""
                 {initial_prompt}
